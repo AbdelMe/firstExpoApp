@@ -1,138 +1,122 @@
-import React from 'react';
-import { View, Text, StyleSheet, TextInput, FlatList, TouchableOpacity } from 'react-native';
-import { Image } from 'expo-image';
-import { ThemedView } from '@/components/themed-view';
-import { ThemedText } from '@/components/themed-text';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-const PRODUCTS = [
-  {
-    id: '1',
-    name: 'Nike Air Max',
-    price: '120 $',
-    image: require('@/assets/images/shoes1.jpg'),
-  },
-  {
-    id: '2',
-    name: 'Smart Watch',
-    price: '80 $',
-    image: require('@/assets/images/watch.jpg'),
-  },
-  {
-    id: '3',
-    name: 'Wireless Headphones',
-    price: '60 $',
-    image: require('@/assets/images/headphones.jpeg'),
-  },
-];
+export default function AddProductScreen() {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [price, setPrice] = useState('');
+  const [quantity, setQuantity] = useState('');
 
-export default function HomeScreen() {
+  const handleSubmit = async () => {
+    if (!name || !price || !quantity) {
+      Alert.alert('Error', 'Please fill all required fields');
+      return;
+    }
+
+    try {
+      const response = await fetch('http://192.168.100.7:8000/api/products', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          description,
+          price: parseFloat(price),
+          quantity: parseInt(quantity, 10),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        Alert.alert('Success', 'Product added successfully');
+        setName('');
+        setDescription('');
+        setPrice('');
+        setQuantity('');
+      } else {
+        Alert.alert('Error', data.message || 'Something went wrong');
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Error', 'Cannot connect to server');
+    }
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#F8F8F8', dark: '#1D1D1D' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/headphones.jpeg')}
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.container}>
-        {/* 🏪 عنوان المتجر */}
-        <View style={styles.header}>
-          <ThemedText type="title" style={styles.shopTitle}>
-            🛍️ MyShop
-          </ThemedText>
-          <ThemedText type="subtitle">Discover the best products</ThemedText>
-        </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F8F8F8' }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.container}>
+          <Text style={styles.title}>Add New Product</Text>
 
-        {/* 🔍 شريط البحث */}
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search products..."
-          placeholderTextColor="#888"
-        />
+          <TextInput
+            placeholder="Name *"
+            value={name}
+            onChangeText={setName}
+            style={styles.input}
+          />
+          <TextInput
+            placeholder="Description"
+            value={description}
+            onChangeText={setDescription}
+            style={styles.input}
+          />
+          <TextInput
+            placeholder="Price *"
+            value={price}
+            onChangeText={setPrice}
+            keyboardType="numeric"
+            style={styles.input}
+          />
+          <TextInput
+            placeholder="Quantity *"
+            value={quantity}
+            onChangeText={setQuantity}
+            keyboardType="numeric"
+            style={styles.input}
+          />
 
-        {/* 🛒 قائمة المنتجات */}
-        <FlatList
-          data={PRODUCTS}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View style={styles.productCard}>
-              <Image source={item.image} style={styles.productImage} />
-              <Text style={styles.productName}>{item.name}</Text>
-              <Text style={styles.productPrice}>{item.price}</Text>
-              <TouchableOpacity style={styles.addButton}>
-                <Text style={styles.addButtonText}>Add to Cart</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingVertical: 10 }}
-        />
-      </ThemedView>
-    </ParallaxScrollView>
+          <TouchableOpacity style={styles.button} onPress={handleSubmit}>
+            <Text style={styles.buttonText}>Add Product</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
+    padding: 20,
   },
-  header: {
-    alignItems: 'center',
-    marginBottom: 15,
-  },
-  shopTitle: {
-    fontSize: 28,
+  title: {
+    fontSize: 24,
     fontWeight: 'bold',
+    marginBottom: 20,
   },
-  searchInput: {
+  input: {
     backgroundColor: '#fff',
+    padding: 12,
     borderRadius: 10,
-    padding: 10,
-    fontSize: 16,
     marginBottom: 15,
+    fontSize: 16,
     elevation: 2,
   },
-  productCard: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 15,
-    alignItems: 'center',
-    width: 180,
-    marginRight: 12,
-    elevation: 3,
-  },
-  productImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 12,
-    marginBottom: 10,
-  },
-  productName: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  productPrice: {
-    fontSize: 14,
-    color: '#007AFF',
-    marginBottom: 10,
-  },
-  addButton: {
+  button: {
     backgroundColor: '#007AFF',
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    padding: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 10,
   },
-  addButtonText: {
+  buttonText: {
     color: '#fff',
     fontWeight: 'bold',
-  },
-  headerImage: {
-    width: '100%',
-    height: 200,
-    resizeMode: 'cover',
+    fontSize: 16,
   },
 });
