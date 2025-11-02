@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { API_URL } from '@/config/env';
 
 export default function AddProductScreen() {
   const [name, setName] = useState('');
@@ -15,7 +16,7 @@ export default function AddProductScreen() {
     }
 
     try {
-      const response = await fetch('http://192.168.100.7:8000/api/products', {
+      const response = await fetch(API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
